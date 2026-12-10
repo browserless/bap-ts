@@ -1,0 +1,87 @@
+{
+  "name": "@browserless.io/bap-ts",
+  "version": "2.3.0",
+  "description": "A Puppeteer-like TypeScript SDK for Browserless, built on BrowserQL",
+  "keywords": [
+    "puppeteer",
+    "playwright",
+    "chrome",
+    "browserless",
+    "automation"
+  ],
+  "homepage": "https://github.com/browserless/bap-ts#readme",
+  "bugs": {
+    "url": "https://github.com/browserless/bap-ts/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/browserless/bap-ts.git"
+  },
+  "license": "MIT",
+  "author": "browserless.io",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "browser": "./dist/index.js",
+      "import": "./dist/index.js"
+    }
+  },
+  "imports": {
+    "#platform": {
+      "types": "./dist/platform.node.d.ts",
+      "browser": "./dist/platform.browser.js",
+      "import": "./dist/platform.node.js",
+      "default": "./dist/platform.node.js"
+    }
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "src/mutations.graphql"
+  ],
+  "scripts": {
+    "prebuild": "tsx scripts/codegen.ts",
+    "build": "tsc",
+    "prepublishOnly": "npm run clean && npm run build",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "codegen": "tsx scripts/codegen.ts",
+    "check:codegen": "npm run codegen && git diff --exit-code -- README.md src/types src/graphql/mutations.ts src/graphql/subscriptions.ts src/page-generated.ts src/version.ts",
+    "sync:schema": "tsx scripts/sync-schema.ts",
+    "check:schema": "tsx scripts/sync-schema.ts --check",
+    "update:schema": "npm run sync:schema && npm run codegen",
+    "docs:sdk": "npm run codegen && tsx scripts/generate-sdk-docs.ts",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "@types/ws": "^8.5.14",
+    "esbuild": "^0.28.1",
+    "graphql": "^17.0.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.8",
+    "prettier": "3.10.2",
+    "tsx": "^4.22.4",
+    "typedoc": "^0.28.19",
+    "typedoc-docusaurus-theme": "^1.4.2",
+    "typedoc-plugin-markdown": "^4.11.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.0",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "npm": ">=11.10.0"
+  },
+  "lint-staged": {
+    "**/*": "prettier --write --ignore-unknown"
+  }
+}

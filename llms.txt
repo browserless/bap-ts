@@ -1,0 +1,111 @@
+# @browserless.io/bap-ts (Browser Automation Protocol)
+
+> A Puppeteer-like TypeScript SDK for [Browserless](https://browserless.io). It is
+> a GraphQL client: each `Page` method builds a BrowserQL mutation, sends it over a
+> single WebSocket, and awaits the response (no CDP). Isomorphic — runs in Node and
+> the browser. If you know Puppeteer's `Page` API, you mostly already know this one.
+
+Install: `npm install @browserless.io/bap-ts`
+
+## Canonical usage
+
+```typescript
+import Browserless from "@browserless.io/bap-ts";
+
+const browser = Browserless.connect({
+  browserWSEndpoint: "wss://production-sfo.browserless.io/chromium/bql",
+  token: "your-api-token",
+});
+
+const page = await browser.newPage();
+await page.goto("https://example.com");
+const title = await page.title();
+await browser.close();
+```
+
+Named exports: `Browserless`, `Browser`, `Page`, `ElementHandle`, `Transport`,
+`EventEmitter`, `BrowserQLError`, `ConnectionError`, `TimeoutError`. Default
+export is `Browserless`.
+
+## Key facts for code generation
+
+- Operations are serial per connection; state persists across calls on the same page.
+- `screenshot()` / `pdf()` return `Uint8Array`. The `path` option writes to disk in
+  Node only; in the browser it rejects — use the returned bytes.
+- `content({ clean })` and `markdown()` return token-efficient page text — prefer
+  these over raw DOM walking when feeding an LLM.
+- Errors carry a `code` field: `'BQL' | 'CONNECTION' | 'TIMEOUT'`. `TimeoutError`
+  also exposes `operation` and `timeoutMs`. Branch on `code`, don't parse messages.
+- `ConnectionError.closeCode` and `ConnectionError.closeReason` are optional.
+  Code `1013` with reason `Request has timed out` means the Browserless session
+  time limit expired, not an individual operation deadline.
+- `newPage()` opens the socket; that dial is bounded by `connectTimeout` (or by
+  `timeout` when unset), so it fails on schedule rather than hanging on a queued
+  session. Use `connectTimeout` for long operations that should still fail fast
+  on a queue. A per-call `timeout` covers that operation.
+  `TimeoutError.operation` is `'connect'` when the dial was what ran out.
+- Large response fields are opt-in, so ask for them when you read them:
+  `response({ body: true })` for response bodies, `$`/`$$(selector,
+  { html: true })` for `innerHTML`/`outerHTML`, `goto(url,
+  { remoteResponseMetadata: true })` for `ip`/`port`. Reading `innerHTML` or
+  `outerHTML` off a handle queried without `{ html: true }` throws.
+- Streaming events use a Puppeteer-style emitter: `page.on('console'|'request'|
+  'response', cb)` (plus `once`/`off`). The first listener lazily opens a GraphQL
+  subscription over the same multiplexed `graphql-transport-ws` connection that
+  carries queries and mutations; the last removal closes it. `response` omits the
+  body by default (expensive to stream). Handshake/stream failures surface via
+  `page.on('error', cb)`, never throw.
+
+## Method groups (Puppeteer-named where applicable)
+
+- Navigation: `goto`, `goBack`, `goForward`, `reload`, `setContent`, `waitForNavigation`
+- Interaction: `click`, `type`, `select`, `hover`, `check`, `uncheck`, `scroll`
+- To wait for a navigation a click starts, use `page.click(selector, { waitUntil: "load" })`; the result's `navigation` holds the response. `waitForNavigation()` after a click can miss a fast navigation, and starting it before the click blocks the click, because operations on a page run one at a time.
+- Content: `content`, `title`, `url`, `screenshot`, `pdf`, `html`, `text`, `markdown`
+- Selectors: `$`, `$$`, `$eval`, `$$eval`, `mapSelector`, `waitForSelector`
+- Settings: `setUserAgent`, `setViewport`, `setCookie`, `cookies`, `setExtraHTTPHeaders`
+- Network: `request`, `response`, `waitForRequest`, `waitForResponse`, `reject`, `proxy`
+- Events: `on`, `once`, `off`, `removeAllListeners` (`console`, `request`, `response`, `error`)
+- Browserless-only: `solve`, `solveImageCaptcha`, `liveURL`, `reconnect`, `preferences`
+
+## Docs
+
+- README.md (in the GitHub repo): full API reference, examples, Puppeteer
+  comparison, the complete generated method/return-type table
+- AGENTS.md (in the GitHub repo): contributing (codegen invariants, commands)
+- CONTRIBUTING.md (in the GitHub repo)
+
+## Live URL handoffs
+
+```typescript
+const { liveURL, liveURLId } = await page.liveURL({
+  instructions: 'Sign in, then click Done.',
+  timeout: 120_000,
+});
+console.log(liveURL);
+const { reason } = await page.waitForLiveComplete({ timeout: 120_000 });
+if (reason !== 'userDone') throw new Error(`Handoff ended: ${reason}`);
+// To cancel a link instead: await page.closeLiveURL(liveURLId!);
+```
+
+The SDK subscribes before minting and retains completion until the next mint,
+so a quick completion is not lost between `liveURL()` and `waitForLiveComplete()`.
+The Python equivalents are `live_url()` and `wait_for_live_complete()`.
+Wait timeouts are in milliseconds and raise the SDK `TimeoutError`. By default
+there is no client wait deadline; pass a positive timeout to bound the wait.
+`timeout: 0` (Python: `timeout=0`) also disables the wait deadline. Timing out or cancelling a wait does not close the live URL.
+
+Completion reasons are `userDone`, `userFailed`, `timeout`, `closed`, and
+`viewerDisconnected`. Only `userDone` explicitly means the person finished.
+Use `closeLiveURL(id)` / `close_live_url(id)` to end a link programmatically;
+the response contains `liveURLId`. Await each mint before starting another one.
+A re-mint starts a new wait even when the server reuses its ID; existing waits
+remain associated with the preceding handoff. Closing the page or losing the
+connection rejects pending waits. The completion subscription closes when no pending handoffs or public listeners
+remain; cached results remain available. Public listeners use `on`/`off`.
+For reused IDs, the server emits the preceding handoff’s completion before the
+replacement’s completion on the same ordered subscription stream.
+
+Requires a server with the `liveComplete` subscription, `closeLiveURL` mutation,
+and `liveURL(instructions: ...)` support. Deploy that server before upgrading
+clients to TypeScript 2.1 or Python 0.2.

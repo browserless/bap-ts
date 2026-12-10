@@ -1,0 +1,204 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Keep the approved install-once/runtime matrix. npm ci does not enforce
+      # min-release-age; the dependency-free registry check below does.
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+          check-latest: true
+      - name: Ensure bundled npm >= 11.10.0
+        run: |
+          node -e 'const [major, minor] = process.argv[1].split(".").map(Number); if (!(major > 11 || (major === 11 && minor >= 10))) process.exit(1)' "$(npm --version)"
+
+      - run: node scripts/ci/check-lockfile-age.mjs
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/setup-node@v7.2.0
+        if: matrix.node-version != 26
+        with:
+          node-version: ${{ matrix.node-version }}
+          package-manager-cache: false
+          check-latest: true
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Verify generated files are up to date
+        run: npm run check:codegen
+
+      - run: npm run build
+
+      - name: Unit tests (no environment or custom secrets)
+        run: ./node_modules/.bin/vitest run --exclude 'src/**/*e2e.test.ts'
+
+      - name: Enforce Dependabot cooldown policy
+        if: matrix.node-version == 26
+        run: |
+          node scripts/ci/check-dependabot-cooldowns.mjs
+          node --test scripts/ci/*.node-test.mjs
+
+  e2e:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'browserless/bap-ts'
+    # Network/CAPTCHA cases have 60–90s timeouts; keep headroom beyond slim's cap.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    # Administrators must restrict this environment to main (not PR refs or tags).
+    environment: Browserless Token
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+          check-latest: true
+      - name: Ensure npm >= 11.10.0
+        run: |
+          node -e 'const [major, minor] = process.argv[1].split(".").map(Number); if (!(major > 11 || (major === 11 && minor >= 10))) process.exit(1)' "$(npm --version)"
+      - run: node scripts/ci/check-lockfile-age.mjs
+      - run: npm ci --ignore-scripts
+      - uses: actions/setup-node@v7.2.0
+        if: matrix.node-version != 26
+        with:
+          node-version: ${{ matrix.node-version }}
+          package-manager-cache: false
+          check-latest: true
+      - run: npm run build
+      - name: Run live suites (missing credentials must not silently skip)
+        run: |
+          test -n "$BROWSERLESS_TOKEN" || { echo 'BROWSERLESS_TOKEN is required' >&2; exit 1; }
+          shopt -s globstar nullglob
+          suites=(src/**/*e2e.test.ts)
+          test "${#suites[@]}" -gt 0
+          ./node_modules/.bin/vitest run "${suites[@]}"
+        env:
+          BROWSERLESS_TOKEN: ${{ secrets.BROWSERLESS_TOKEN }}
+          BROWSERLESS_URL: ${{ vars.BROWSERLESS_URL }}
+
+  lockfile:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install and verify workflow lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XDG_DATA_HOME: ${{ runner.temp }}/gh-data
+        run: |
+          gh extension install github/gh-actions-lock --pin v0.4.1
+          # Verify the installed Linux amd64 release binary before executing it.
+          printf '%s  %s\n' '39deb2fe714dbf74b073d8245fc7f3d50cd0eee18d5c0900e9e849ae933ae17e' "$XDG_DATA_HOME/gh/extensions/gh-actions-lock/gh-actions-lock" | sha256sum --check
+          gh actions-lock --verify
+
+  zizmor:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install zizmor 1.32.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz -o zizmor.tar.gz
+          echo 'bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  zizmor.tar.gz' | sha256sum --check
+          mkdir -p workflow-tools
+          tar -xzf zizmor.tar.gz -C workflow-tools zizmor
+          echo "$RUNNER_TEMP/workflow-tools" >> "$GITHUB_PATH"
+      - name: Audit workflows from repository root
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor .
+
+  actionlint:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint 1.7.12 and ShellCheck 0.11.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o actionlint.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum --check
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+            https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz -o shellcheck.tar.xz
+          echo '8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  shellcheck.tar.xz' | sha256sum --check
+          mkdir -p workflow-tools
+          tar -xzf actionlint.tar.gz -C workflow-tools actionlint
+          tar -xJf shellcheck.tar.xz --strip-components=1 -C workflow-tools shellcheck-v0.11.0/shellcheck
+          echo "$RUNNER_TEMP/workflow-tools" >> "$GITHUB_PATH"
+      - run: |
+          actionlint
+          shellcheck scripts/ci/*.sh
+
+  test-required:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    needs: [test, e2e, lockfile, zizmor, actionlint]
+    if: ${{ always() }}
+    steps:
+      - run: |
+          test "$TEST" = success
+          test "$LOCKFILE" = success
+          test "$ZIZMOR" = success
+          test "$ACTIONLINT" = success
+          if [ "$E2E_REQUIRED" = true ]; then
+            test "$E2E" = success
+          else
+            test "$E2E" = skipped
+          fi
+        env:
+          E2E_REQUIRED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'browserless/bap-ts' }}
+          TEST: ${{ needs.test.result }}
+          E2E: ${{ needs.e2e.result }}
+          LOCKFILE: ${{ needs.lockfile.result }}
+          ZIZMOR: ${{ needs.zizmor.result }}
+          ACTIONLINT: ${{ needs.actionlint.result }}

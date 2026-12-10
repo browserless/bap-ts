@@ -1,0 +1,68 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts"],
+  "tsconfig": "tsconfig.json",
+  "plugin": ["typedoc-plugin-markdown", "typedoc-docusaurus-theme"],
+  "out": "../docs/docs/sdk/bap/reference",
+  "docsPath": "../docs/docs",
+  "readme": "none",
+  "entryFileName": "index",
+  "fileExtension": ".mdx",
+  "pageTitleTemplates": {
+    "index": "BQL Generated Type Reference",
+    "member": "{name}",
+    "module": "{name}"
+  },
+  "parametersFormat": "table",
+  "interfacePropertiesFormat": "table",
+  "classPropertiesFormat": "table",
+  "propertyMembersFormat": "table",
+  "typeAliasPropertiesFormat": "table",
+  "typeDeclarationFormat": "table",
+  "indexFormat": "table",
+  "useCodeBlocks": true,
+  "disableSources": true,
+  "tableColumnSettings": {
+    "hideSources": true
+  },
+  "groupOrder": [
+    "State",
+    "Navigation",
+    "Interaction",
+    "Content Extraction",
+    "Capture",
+    "Waits",
+    "Page Settings",
+    "Network",
+    "Bot Detection",
+    "Session",
+    "*"
+  ],
+  "notRenderedTags": [
+    "@showCategories",
+    "@showGroups",
+    "@hideCategories",
+    "@hideGroups",
+    "@disableGroups",
+    "@expand",
+    "@preventExpand",
+    "@expandType",
+    "@summary",
+    "@group",
+    "@groupDescription",
+    "@category",
+    "@categoryDescription",
+    "@sortStrategy"
+  ],
+  "hideBreadcrumbs": true,
+  "hidePageHeader": true,
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "githubPages": false,
+  "treatWarningsAsErrors": true,
+  "sidebar": {
+    "autoConfiguration": true,
+    "pretty": true
+  }
+}

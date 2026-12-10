@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/browserless/bap-ts/security/advisories/new
+    about: Please report security issues privately, not as public issues. See SECURITY.md.
+  - name: Browserless documentation
+    url: https://docs.browserless.io
+    about: Questions about the Browserless platform and BrowserQL.

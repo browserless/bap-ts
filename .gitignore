@@ -1,0 +1,31 @@
+# Built Assets
+node_modules/
+dist/
+.worktrees/
+
+# Generated (run `npm run codegen`)
+src/version.ts
+src/types/enums.ts
+src/types/inputs.ts
+src/types/responses.ts
+src/types/options.ts
+src/types/events.ts
+src/graphql/mutations.ts
+src/graphql/subscriptions.ts
+src/page-generated.ts
+
+# MAC
+.DS_Store
+
+# Temp files
+.no-git/
+*.log
+.*cache*
+.idea/
+
+# Dev Files
+*.env*
+coverage/
+
+# LLM
+.claude/
