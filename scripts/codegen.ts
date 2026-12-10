@@ -146,7 +146,17 @@ const CLIENT_ONLY_INTERFACES: Record<string, string> = {
    */
   browserWSEndpoint?: string;
   token?: string;
-  /** Default per-operation timeout in ms, and the dial deadline unless \`connectTimeout\` overrides it. Defaults to 30000. */
+  /**
+   * Client-side deadline in ms for operations without a per-call \`timeout\`.
+   * Also the dial deadline unless \`connectTimeout\` overrides it. Defaults to
+   * 30000; \`0\` or a negative value disables it.
+   *
+   * This doesn't change BrowserQL's 30000 ms operation default. Use
+   * \`page.preferences({ timeout })\` to change the session default, or pass a
+   * per-call \`timeout\`. For timeout-bearing operations without an override,
+   * an enabled client deadline uses the higher of the connect and session
+   * values, plus 5000 ms.
+   */
   timeout?: number;
   /**
    * Deadline for opening the WebSocket, in ms. Defaults to \`timeout\`; \`0\` or a

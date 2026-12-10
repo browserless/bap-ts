@@ -665,10 +665,18 @@ no timeout, for either option.
 const browser = Browserless.connect({
   browserWSEndpoint: "wss://production-sfo.browserless.io/chromium/bql",
   token: "your-api-token",
-  timeout: 300000, // long scrapes
+  timeout: 300000, // client-side reply budget before any headroom
   connectTimeout: 15000, // but do not queue for five minutes
 });
 ```
+
+**Client and server deadlines.** The connect `timeout` controls only how long
+the SDK waits. BrowserQL's operation default is 30000 ms. Change it for the
+session with `await page.preferences({ timeout: 300000 })` or for one call with
+that operation's `timeout`. For timeout-bearing operations, an explicit per-call
+value takes precedence. Otherwise, an enabled client deadline uses the higher
+of the connect and session values, plus 5000 ms of headroom for the server's
+response.
 
 A per-call `timeout` covers that operation. Because `newPage()` has already
 awaited the connection, it does not normally also have to cover connect time —
@@ -749,7 +757,7 @@ Creates a `Browser` instance. The WebSocket connection opens when you call `newP
 | ------------------- | ------------------- | --------------------------------------------------------------------------------------- |
 | `browserWSEndpoint` | `string?`           | WebSocket URL (e.g. `wss://production-sfo.browserless.io/chromium/bql`). Optional when a custom `transport` is supplied |
 | `token`             | `string?`           | API token                                                                               |
-| `timeout`           | `number?`           | Default per-operation timeout in ms (default: 30000). Also the dial deadline unless `connectTimeout` is set. `0` or negative disables it — see [Payload Size and Timeouts](#payload-size-and-timeouts) |
+| `timeout`           | `number?`           | SDK reply deadline in ms (default: 30000). Also the dial deadline unless `connectTimeout` is set. `0` or a negative value disables it. It doesn't change BrowserQL's operation default. See [Payload Size and Timeouts](#payload-size-and-timeouts). |
 | `connectTimeout`    | `number?`           | Deadline for opening the WebSocket, in ms (default: `timeout`). `0` or negative disables it. Set it when operations are long but a queued session should fail fast |
 | `transport`         | `TransportFactory?` | Override the built-in WebSocket with your own transport — see [Bring Your Own Transport](#bring-your-own-transport) |
 
@@ -1123,7 +1131,7 @@ These methods have no equivalent in Puppeteer:
 | `reconnect(options?)`                      | Get a new WebSocket endpoint to reconnect to the same session |
 | `switchToWindow(options?)`                 | Switch between browser tabs/windows                           |
 | `stopSessionRecording()`                   | Stop recording the current session                            |
-| `preferences(options?)`                    | Dismiss cookie banners and preference dialogs                 |
+| `preferences(options?)`                    | Set the session's default operation timeout                 |
 | `request(options?)` / `response(options?)` | Query captured network traffic with filters                   |
 
 ## How It Works

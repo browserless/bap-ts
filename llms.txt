@@ -44,6 +44,11 @@ export is `Browserless`.
   session. Use `connectTimeout` for long operations that should still fail fast
   on a queue. A per-call `timeout` covers that operation.
   `TimeoutError.operation` is `'connect'` when the dial was what ran out.
+- Connect `timeout` is a client-side deadline. It doesn't change BrowserQL's
+  30000 ms operation default. Use `page.preferences({ timeout })` for the
+  session or a per-call `timeout`. For timeout-bearing operations without an
+  override, an enabled client deadline uses the higher of the connect and
+  session values, plus 5000 ms.
 - Large response fields are opt-in, so ask for them when you read them:
   `response({ body: true })` for response bodies, `$`/`$$(selector,
   { html: true })` for `innerHTML`/`outerHTML`, `goto(url,
