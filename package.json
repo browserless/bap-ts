@@ -68,7 +68,7 @@
     "esbuild": "^0.28.1",
     "graphql": "^17.0.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.8",
+    "lint-staged": "^17.7.0",
     "prettier": "3.10.2",
     "tsx": "^4.22.4",
     "typedoc": "^0.28.19",
