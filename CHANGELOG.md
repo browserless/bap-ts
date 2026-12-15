@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/browserless/bap-ts/compare/v2.3.0...v2.4.0) (2026-12-15)
+
+
+### Features
+
+* expose WebSocket close code and reason on ConnectionError ([02c8c0b](https://github.com/browserless/bap-ts/commit/02c8c0b0ac3603d61f73687e4d7611ec0b0f486a))
+
+
+### Bug Fixes
+
+* follow the preferences() session timeout in the client deadline ([02c8c0b](https://github.com/browserless/bap-ts/commit/02c8c0b0ac3603d61f73687e4d7611ec0b0f486a))
+
 ## 2.3.0 (2026-11-19)
 
 
