@@ -115,6 +115,7 @@ export class Page extends PageGenerated {
   #live?: LiveHandoff;
   #previousLive: LiveHandoff[] = [];
   #minting = false;
+  #sessionTimeout?: number;
 
   private _closed = false;
 
@@ -329,6 +330,11 @@ export class Page extends PageGenerated {
    * "no timeout" and is passed through untouched.
    */
   protected transportTimeout(timeout?: number): number {
+    if (timeout === undefined && this.#sessionTimeout !== undefined) {
+      const connectTimeout = this.transport.operationTimeout();
+      if (connectTimeout > 0)
+        timeout = Math.max(connectTimeout, this.#sessionTimeout);
+    }
     return this.transport.operationTimeout(
       timeout,
       OPERATION_TIMEOUT_CUSHION_MS,
@@ -409,7 +415,17 @@ export class Page extends PageGenerated {
       variables,
       timeout,
     );
-    return result[mutationName];
+    const value = result[mutationName];
+    if (mutationName === 'preferences' && value && typeof value === 'object') {
+      const applied = (value as { timeout?: unknown }).timeout;
+      if (
+        typeof applied === 'number' &&
+        Number.isFinite(applied) &&
+        applied > 0
+      )
+        this.#sessionTimeout = applied;
+    }
+    return value;
   }
 
   /** Wait for the current handoff (or the next mint). Timeout is in ms; omitted or 0 disables it.

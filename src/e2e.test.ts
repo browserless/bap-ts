@@ -11,6 +11,56 @@ const BROWSERLESS_URL =
 
 const hasCredentials = !!BROWSERLESS_TOKEN;
 
+describe.skipIf(!hasCredentials || !process.env.BROWSERLESS_URL)(
+  'E2E: operation deadlines',
+  () => {
+    it.each([
+      { client: 2000, session: 9000, server: 9000 },
+      { client: 2000, session: 9000, override: 3000, server: 3000 },
+      { client: 60000, server: 30000 },
+      { client: 2000 },
+      { session: 5000, server: 5000 },
+    ])(
+      'keeps server and client deadlines separate (%j)',
+      { timeout: 90000 },
+      async ({ client, session, override, server }) => {
+        const browser = Browserless.connect({
+          browserWSEndpoint: BROWSERLESS_URL,
+          token: BROWSERLESS_TOKEN,
+          timeout: client,
+          connectTimeout: 30000,
+        });
+        try {
+          const page = await browser.newPage();
+          await page.title();
+          if (session !== undefined)
+            await page.preferences({ timeout: session });
+
+          const start = performance.now();
+          const wait = page.waitForSelector('#never-exists', {
+            timeout: override,
+          });
+          if (server === undefined) {
+            await expect(wait).rejects.toBeInstanceOf(TimeoutError);
+            await expect(wait).rejects.toMatchObject({ timeoutMs: 7000 });
+          } else {
+            await expect(wait).rejects.toBeInstanceOf(BrowserQLError);
+            await expect(wait).rejects.toThrow(`Timeout of ${server}ms`);
+            if (server === 9000) {
+              const elapsed = performance.now() - start;
+              expect(elapsed).toBeGreaterThanOrEqual(8500);
+              expect(elapsed).toBeLessThanOrEqual(12000);
+              await expect(wait).rejects.not.toThrow(/token=/i);
+            }
+          }
+        } finally {
+          await browser.close();
+        }
+      },
+    );
+  },
+);
+
 describe.skipIf(!hasCredentials)(
   'E2E: live browserless',
   // Live prod calls: give each test a generous budget (some do proxy setup +
