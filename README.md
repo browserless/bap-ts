@@ -25,7 +25,13 @@
 ⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣟⣐⣾⡿⡟⢶⠾⢋⢹⠿⢿⣿⣿⣷⣦⡈⠙⠛⠿⠿⢿⣶⣶⣶⣶⣶⢶⠟⠚⠀⠁⠀⠀⠙⠛⠛⠛⠛⠛⠋⠉⠁⠀⠀⠀⠀⠀⢀⠀⠀
 ```
 
-A Puppeteer-like TypeScript SDK for [Browserless](https://browserless.io). Browser Automation Protocol wraps the BrowserQL GraphQL-over-WebSocket API with a familiar, strongly-typed interface. Enjoy a puppeteer-like experience, with the best-in-class browser automation engine.
+A Puppeteer-like TypeScript SDK for [Browserless](https://www.browserless.io/?utm_source=github&utm_medium=referral&utm_campaign=bap-ts&utm_content=intro). Browser Automation Protocol wraps the BrowserQL GraphQL-over-WebSocket API with a familiar, strongly-typed interface. Enjoy a puppeteer-like experience, with the best-in-class browser automation engine.
+
+Part of **[Browserless](https://www.browserless.io/?utm_source=github&utm_medium=referral&utm_campaign=bap-ts&utm_content=top-banner)**: real browsers for AI agents and automation, in our cloud or yours.
+
+**[Get a free API key](https://www.browserless.io/signup/email?plan=free&utm_source=github&utm_medium=referral&utm_campaign=bap-ts&utm_content=cta-api-key)** · **[Docs](https://docs.browserless.io/bap/typescript/reference?utm_source=github&utm_medium=referral&utm_campaign=bap-ts&utm_content=cta-docs)** · **[npm](https://www.npmjs.com/package/@browserless.io/bap-ts)**
+
+Also in Python: [`browserless-bap`](https://github.com/browserless/bap-py).
 
 ## Table of Contents
 
@@ -1172,3 +1178,17 @@ replacement’s completion on the same ordered subscription stream.
 Requires a server with the `liveComplete` subscription, `closeLiveURL` mutation,
 and `liveURL(instructions: ...)` support. Deploy that server before upgrading
 clients to TypeScript 2.1 or Python 0.2.
+
+## More from Browserless
+
+- [`browserless`](https://github.com/browserless/browserless): headless browsers for Puppeteer and Playwright, in Docker or our cloud.
+- [`bap-py`](https://github.com/browserless/bap-py): the Python client for the Browser Automation Protocol.
+- [`browserless-mcp`](https://github.com/browserless/browserless-mcp): give any AI agent a real browser through the Model Context Protocol.
+- [`browserless-cli`](https://github.com/browserless/browserless-cli): manage profiles, sessions and the browser agent from your terminal.
+- [All repositories](https://github.com/browserless)
+
+[YouTube](https://www.youtube.com/@browserless) · [Blog](https://www.browserless.io/blog?utm_source=github&utm_medium=referral&utm_campaign=bap-ts&utm_content=footer) · [Changelog](https://www.browserless.io/changelog?utm_source=github&utm_medium=referral&utm_campaign=bap-ts&utm_content=footer) · [Status](https://status.browserless.io/) · [X](https://x.com/browserless) · [LinkedIn](https://www.linkedin.com/company/browserless)
+
+## License
+
+[MIT](https://github.com/browserless/bap-ts/blob/main/LICENSE)
