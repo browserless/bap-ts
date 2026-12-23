@@ -653,6 +653,12 @@ export class Page extends PageGenerated {
   }
 
   /**
+   * Waits for a named DOM event to fire on the page's `document` or `window`,
+   * such as `load`, `DOMContentLoaded`, or a custom event the page dispatches.
+   * Event names are case-sensitive. This does not wait for the `console`,
+   * `request` or `response` page events: use `page.once("console", …)`,
+   * `waitForRequest()` or `waitForResponse()` for those.
+   *
    * Leaves enough transport time for BrowserQL to return its own timeout
    * result instead of racing the client timer at the same millisecond.
    */
