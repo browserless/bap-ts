@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/browserless/bap-ts/compare/v2.4.0...v2.4.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* describe waitForEvent as DOM-events-only ([#8](https://github.com/browserless/bap-ts/issues/8)) ([ea15dd9](https://github.com/browserless/bap-ts/commit/ea15dd9a64e2f776f2ca9589d53892795c38bcf4))
+
 ## [2.4.0](https://github.com/browserless/bap-ts/compare/v2.3.0...v2.4.0) (2026-12-15)
 
 

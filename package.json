@@ -1,6 +1,6 @@
 {
   "name": "@browserless.io/bap-ts",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "A Puppeteer-like TypeScript SDK for Browserless, built on BrowserQL",
   "keywords": [
     "puppeteer",
