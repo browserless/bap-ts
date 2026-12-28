@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.1](https://github.com/browserless/bap-ts/compare/v2.4.0...v2.4.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* always send a time limit with solve() ([#13](https://github.com/browserless/bap-ts/issues/13)) ([1dd84b0](https://github.com/browserless/bap-ts/commit/1dd84b079630fda8c64daeecedcf4013cbe0d5c2))
+* describe waitForEvent as DOM-events-only ([#8](https://github.com/browserless/bap-ts/issues/8)) ([ea15dd9](https://github.com/browserless/bap-ts/commit/ea15dd9a64e2f776f2ca9589d53892795c38bcf4))
+
 ## [2.4.0](https://github.com/browserless/bap-ts/compare/v2.3.0...v2.4.0) (2026-12-15)
 
 
