@@ -684,6 +684,12 @@ value takes precedence. Otherwise, an enabled client deadline uses the higher
 of the connect and session values, plus 5000 ms of headroom for the server's
 response.
 
+`solve()` is the exception, because BrowserQL has no default limit for it. Without
+a per-call `timeout`, the SDK sends the client deadline above as the limit for
+that solve (35000 ms by default) and waits another 5000 ms for the answer, so the
+server ends a slow solve before the client gives up. With the client deadline
+disabled, it sends no limit.
+
 A per-call `timeout` covers that operation. Because `newPage()` has already
 awaited the connection, it does not normally also have to cover connect time —
 that only applies when driving the exported `Transport` directly, where the

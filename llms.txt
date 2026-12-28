@@ -48,7 +48,9 @@ export is `Browserless`.
   30000 ms operation default. Use `page.preferences({ timeout })` for the
   session or a per-call `timeout`. For timeout-bearing operations without an
   override, an enabled client deadline uses the higher of the connect and
-  session values, plus 5000 ms.
+  session values, plus 5000 ms. Exception: BrowserQL has no default limit for
+  `solve()`, so without a per-call `timeout` the SDK sends that deadline as the
+  solve's limit (35000 ms by default) and waits another 5000 ms.
 - Large response fields are opt-in, so ask for them when you read them:
   `response({ body: true })` for response bodies, `$`/`$$(selector,
   { html: true })` for `innerHTML`/`outerHTML`, `goto(url,

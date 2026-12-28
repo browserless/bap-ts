@@ -156,6 +156,10 @@ const CLIENT_ONLY_INTERFACES: Record<string, string> = {
    * per-call \`timeout\`. For timeout-bearing operations without an override,
    * an enabled client deadline uses the higher of the connect and session
    * values, plus 5000 ms.
+   *
+   * Exception: BrowserQL has no default limit for \`solve()\`, so without a
+   * per-call \`timeout\` the SDK sends that deadline as the solve's limit and
+   * waits another 5000 ms.
    */
   timeout?: number;
   /**

@@ -404,6 +404,18 @@ export class Page extends PageGenerated {
     timeout?: number,
     optIn?: readonly string[],
   ): Promise<T> {
+    // The server only limits a solve by the `timeout` sent with it. Send the
+    // deadline this call already has, and wait a little longer for the answer.
+    if (
+      mutationName === 'solve' &&
+      args?.timeout == null &&
+      timeout !== undefined &&
+      timeout > 0
+    ) {
+      const limit = Math.min(timeout, TIMER_MAX_MS);
+      args = { ...args, timeout: limit };
+      timeout = limit + OPERATION_TIMEOUT_CUSHION_MS;
+    }
     const { query, variables } = buildOperation(
       mutationName,
       args,
