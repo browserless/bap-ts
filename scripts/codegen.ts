@@ -157,8 +157,9 @@ const CLIENT_ONLY_INTERFACES: Record<string, string> = {
    * an enabled client deadline uses the higher of the connect and session
    * values, plus 5000 ms.
    *
-   * Exception: \`solve()\` sends a value above 0 and below 30000 as its own
-   * limit when neither the call nor the session sets a \`timeout\`.
+   * Exception: BrowserQL has no default limit for \`solve()\`, so without a
+   * per-call \`timeout\` the SDK sends that deadline as the solve's limit and
+   * waits another 5000 ms.
    */
   timeout?: number;
   /**

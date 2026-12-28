@@ -8,7 +8,6 @@ import { SUBSCRIPTIONS } from './graphql/subscriptions.js';
 import { PageGenerated } from './page-generated.js';
 import {
   OPERATION_TIMEOUT_CUSHION_MS,
-  SERVER_OPERATION_TIMEOUT_MS,
   TIMER_MAX_MS,
   Transport,
 } from './transport.js';
@@ -398,21 +397,6 @@ export class Page extends PageGenerated {
     );
   }
 
-  /**
-   * A solve can outlast a short connect `timeout`, so send that timeout for the
-   * server to answer within. A call or session timeout already does that.
-   */
-  #withSolveTimeout(
-    args: Record<string, unknown> | null,
-  ): Record<string, unknown> | null {
-    const timeout = this.transport.operationTimeout();
-    return (args?.timeout ?? this.#sessionTimeout) === undefined &&
-      timeout > 0 &&
-      timeout < SERVER_OPERATION_TIMEOUT_MS
-      ? { ...args, timeout }
-      : args;
-  }
-
   async #executeOperation<T>(
     mutationName: string,
     args: Record<string, unknown> | null,
@@ -420,9 +404,21 @@ export class Page extends PageGenerated {
     timeout?: number,
     optIn?: readonly string[],
   ): Promise<T> {
+    // The server only limits a solve by the `timeout` sent with it. Send the
+    // deadline this call already has, and wait a little longer for the answer.
+    if (
+      mutationName === 'solve' &&
+      args?.timeout == null &&
+      timeout !== undefined &&
+      timeout > 0
+    ) {
+      const limit = Math.min(timeout, TIMER_MAX_MS);
+      args = { ...args, timeout: limit };
+      timeout = limit + OPERATION_TIMEOUT_CUSHION_MS;
+    }
     const { query, variables } = buildOperation(
       mutationName,
-      mutationName === 'solve' ? this.#withSolveTimeout(args) : args,
+      args,
       selectionFor(responseType, optIn),
       ARG_TYPES[mutationName],
     );
