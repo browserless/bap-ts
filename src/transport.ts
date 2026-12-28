@@ -29,6 +29,9 @@ const SUBPROTOCOL = 'graphql-transport-ws';
  */
 export const OPERATION_TIMEOUT_CUSHION_MS = 5000;
 
+/** BrowserQL's operation timeout when neither the call nor the session sets one. */
+export const SERVER_OPERATION_TIMEOUT_MS = 30000;
+
 /**
  * Largest delay `setTimeout` can actually schedule, and the ceiling every
  * transport deadline is clamped to.

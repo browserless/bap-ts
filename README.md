@@ -684,6 +684,11 @@ value takes precedence. Otherwise, an enabled client deadline uses the higher
 of the connect and session values, plus 5000 ms of headroom for the server's
 response.
 
+`solve()` is the one exception to the connect `timeout` staying client-side. When
+it is below 30000 ms and neither the call nor the session sets a `timeout`, the
+SDK sends it as the limit for that solve, so the server ends the solve before the
+client gives up.
+
 A per-call `timeout` covers that operation. Because `newPage()` has already
 awaited the connection, it does not normally also have to cover connect time —
 that only applies when driving the exported `Transport` directly, where the
